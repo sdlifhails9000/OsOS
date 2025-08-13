@@ -250,8 +250,6 @@ _start:
         orl     $((1 << 31) | (1 << 0)), %eax
         movl    %eax, %cr0
 
-        hlt
-
         popl    %ebx
         popl    %eax
 
