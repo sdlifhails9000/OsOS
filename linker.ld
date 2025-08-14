@@ -5,6 +5,10 @@ PHDRS {
 }
 
 SECTIONS {
+    /DISCARD/ : {
+
+    }
+
     . = 2M;
 
     _kernel_start = .;

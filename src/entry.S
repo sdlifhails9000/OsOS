@@ -1,8 +1,6 @@
 /*!
- * Set's up a normal kernel
- * Kernel memory will range from 0xC0000000 to 0xFFFFFFFF.
- * This means that the kernel will have 1 GiB of memory,
- * and user-mode programs will have 3 GiB of memory.
+ * Entry point to a kernel
+ * Kernel memory will range from 0x00000000 to 0xFFFFFFFF.
  *
  * No idea how tho.
  *
@@ -71,7 +69,8 @@ gdt32_selector:
         .bss
 
 boot_stack_bottom:
-        .fill 16384, 1, 0
+        .skip 16384
+        .align 2
 boot_stack_top:
 
 /* ------------------------------ */
@@ -82,28 +81,28 @@ boot_stack_top:
         .type boot_pml4t, @object
 boot_pml4t:
         .align 4096
-        .fill 4096, 1, 0
+        .skip 4096
         .size boot_pml4t, . - boot_pml4t
 
         .global boot_pdpt
         .type boot_pdpt, @object
 boot_pdpt:
         .align 4096
-        .fill 4096, 1, 0
+        .skip 4096
         .size boot_pdpt, . - boot_pdpt
 
         .global boot_pdt
         .type boot_pdt, @object
 boot_pdt:
         .align 4096
-        .fill 4096, 1, 0
+        .skip 4096
         .size boot_pdt, . - boot_pdt
 
         .global boot_pts
         .type boot_pts, @object
 boot_pts:
         .align 4096
-        .fill 4096 * 512, 1, 0
+        .skip 4096 * 512
         .size boot_pts, . - boot_pts
 
 /* ------------------------------ */
@@ -217,7 +216,7 @@ _start:
         addl    $4096, %ebx
         loop    1b
 
-        /* Identity map the 1 GiB of memory */
+        /* Identity map the first 1 GiB of memory */
         
         /* Calculate the number of pages to use */
         mov     $0x40000, %ecx
@@ -279,17 +278,16 @@ _start:
         
         movq    %rsp, %rbp
 
-#if 0
+        movq    %rax, %rsi
+
         movq    $_ebss, %rcx
         subq    $_bss, %rcx
-        shrq    $8, %rcx
+        shrq    $3, %rcx
         movq    _bss(%rip), %rdi
         xorq    %rax, %rax
         rep stosq
-#endif
 
-
-        movq    %rax, %rdi
+        mov     %rsi, %rdi
         movq    %rbx, %rsi
         jmp    kmain
 

@@ -1,119 +1,140 @@
-#include <stdint.h>
-#include <stddef.h>
-
-#include "vga.h"
 #include "io.h"
+#include "types.h"
+#include "vga.h"
 
-static struct {
-    uint32_t x;
-    uint32_t y;
-    uint16_t *vga_mem;
-} vga_state = {
-    .x = 0,
-    .y = 0,
-    .vga_mem = VGA_MEM,
-};
+static u16 *vga_mem = VGA_32K_MMAP;
 
-static inline uint8_t vga_entry_color(enum vga_color fg, enum vga_color bg) {
-    return fg | (bg << 4);
-}
+#define VGA_WIDTH 80
+#define VGA_HEIGHT 25
 
-static inline uint16_t vga_entry(unsigned char uc, uint8_t color) {
-    return (uint16_t)uc | ((uint16_t)color << 8);
-}
-
-void term_clear() {
-    vga_state.x = 0;
-    vga_state.y = 0;
-
-    for (int i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++) {
-        vga_state.vga_mem[i] = vga_entry(
-            ' ',
-            vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK)
-        );
+static void mem_move(void *dest, void *src, u64 len) {
+    if (dest == src || len <= 0) {
+        return;
     }
 
-    term_mvcursor(0, 0);
-}
+    char *_dest = dest;
+    char *_src = src;
 
-void term_putch_attr(char c, uint16_t color) {
-    switch (c) {
-    case '\n':
-        vga_state.y++;
-        vga_state.x = 0;
-        break;
+    if (_src + len < _dest + len && _src + len > _dest) {
+        u64 i = len - 1;
+        do {
+            _dest[i] = _src[i];
+            i--;
+        } while (i > 0);
 
-    default:
-        vga_state.vga_mem[vga_state.y * VGA_WIDTH + vga_state.x] = vga_entry(c, color);
-        vga_state.y = vga_state.x == VGA_WIDTH ? 0 : (vga_state.x + 1);
-        vga_state.x = (vga_state.x + 1) % VGA_WIDTH;
+        return;
     }
 
-    term_mvcursor(vga_state.x, vga_state.y);
+    for (u64 i = 0; i < len; i++) {
+        _dest[i] = _src[i];
+    }
 }
 
+void term_set_cursor_offset(u16 offset) {
+    outb(0x03D4, 0x0F);
+    outb(0x03D5, (u8)(offset & 0xFF));
+
+    outb(0x03D4, 0x0E);
+    outb(0x03D5, (u8)((offset >> 8) & 0xFF));
+}
+
+u16 term_get_cursor_offset(void) {
+    u16 offset = 0;
+
+    outb(0x03D4, 0x0F);
+    offset |= (u16)inb(0x03D5);
+
+    outb(0x03D4, 0x0E);
+    offset |= (u16)inb(0x03D5) << 8;
+
+    return offset;
+}
+
+__attribute__((unused))
 void term_putch(char c) {
-    switch (c) {
-    case '\n':
-        vga_state.y++;
-        vga_state.x = 0;
-        break;
+    u16 offset = term_get_cursor_offset();
 
-    default:
-        vga_state.vga_mem[vga_state.y * VGA_WIDTH + vga_state.x] =
-            vga_entry(c, vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK));
-        vga_state.y += vga_state.x == VGA_WIDTH;
-        vga_state.x = (vga_state.x + 1) % VGA_WIDTH;
+    if (c != '\n') {
+        offset++;
+        vga_mem[offset] = (u16)c;
+    } else {
+        offset += VGA_WIDTH - offset % VGA_WIDTH;
     }
 
-    term_mvcursor(vga_state.x, vga_state.y);
+    if (offset >= VGA_WIDTH * VGA_HEIGHT) {
+        offset -= VGA_WIDTH;
+        mem_move(vga_mem, &vga_mem[VGA_WIDTH], VGA_WIDTH * (VGA_HEIGHT - 1) * sizeof(u16));
+        for (u16 i = offset; i < VGA_HEIGHT * VGA_WIDTH; i++) {
+            vga_mem[i] = (u16)' ';
+        }
+    }
+
+    term_set_cursor_offset(offset);
 }
 
 void term_puts(const char *str) {
-    for (size_t i = 0; str[i] != '\0'; i++) {
-        switch (str[i]) {
-        case '\n':
-            vga_state.y++;
-            vga_state.x = 0;
-            break;
+    u16 offset = term_get_cursor_offset();
 
-        default:
-            vga_state.vga_mem[vga_state.y * VGA_WIDTH + vga_state.x] =
-                vga_entry(str[i], vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK));
-            vga_state.y += vga_state.x == VGA_WIDTH;
-            vga_state.x = (vga_state.x + 1) % VGA_WIDTH;
+    for (u16 i = 0; str[i] != '\0'; i++) {
+        if (str[i] == '\n') {
+            offset += VGA_WIDTH - offset % VGA_WIDTH;
+        } else {
+            vga_mem[offset] = str[i];
+            offset++;
+        }
+
+        if (offset >= VGA_WIDTH * VGA_HEIGHT) {
+            offset -= VGA_WIDTH;
+            mem_move(vga_mem, &vga_mem[VGA_WIDTH], VGA_WIDTH * (VGA_HEIGHT - 1) * sizeof(u16));
+            for (u16 i = offset; i < VGA_HEIGHT * VGA_WIDTH; i++) {
+                vga_mem[i] = (u16)' ';
+            }
         }
     }
 
-    term_mvcursor(vga_state.x, vga_state.y);
+    term_set_cursor_offset(offset);
 }
 
-void term_putsn(const char *str, size_t len) {
-    for (size_t i = 0; i < len; i++) {
-        switch (str[i]) {
-        case '\n':
-            vga_state.y++;
-            vga_state.x = 0;
-            break;
+__attribute__((unused))
+void term_putsn(const char *str, int len) {
+    u16 offset = term_get_cursor_offset();
 
-        default:
-            vga_state.vga_mem[vga_state.y * VGA_WIDTH + vga_state.x] =
-                vga_entry(str[i], vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK));
-            vga_state.y += vga_state.x == VGA_WIDTH;
-            vga_state.x = (vga_state.x + 1) % VGA_WIDTH;
+    for (u16 i = 0; i < len; i++) {
+        if (str[i] != '\n') {
+            offset += VGA_WIDTH - offset % VGA_WIDTH;
+        } else {
+            vga_mem[offset] = str[i];
+            offset++;
+        }
+
+        if (offset >= VGA_WIDTH * VGA_HEIGHT) {
+            offset -= VGA_WIDTH;
+            mem_move(vga_mem, &vga_mem[VGA_WIDTH], VGA_WIDTH * (VGA_HEIGHT - 1) * sizeof(u16));
+            for (u16 i = offset; i < VGA_HEIGHT * VGA_WIDTH; i++) {
+                vga_mem[i] = (u16)' ';
+            }
         }
     }
 
-    term_mvcursor(vga_state.x, vga_state.y);
+    term_set_cursor_offset(offset);
 }
 
-void term_mvcursor(uint32_t x, uint32_t y) {
-    uint16_t pos = y * VGA_WIDTH + x;
+void term_init(void) {
+    /* Select 32K memory map (0xB8000 - 0xBFFFF) */
+    outb(0x03CE, 0x06);
+    outb(0x03CF, (inb(0x03CF) & ~0xC) | (0x3 << 2));
 
-    outb(0x03D4, 0x0F);
-    outb(0x03D5, (uint8_t)(pos & 0xFF));
+    /* Enable the cursor if it was disabled */
+    outb(0x03D4, 0x0A);
+    outb(0x03D5, 0);
 
-    outb(0x03D4, 0x0E);
-    outb(0x03D5, (uint8_t)((pos >> 8) & 0xFF));
+    outb(0x3D4, 0x0B);
+    outb(0x03D5, (inb(0x03D5) & 0xE) | 15);
+
+    term_set_cursor_offset(0);
+
+    for (u16 i = 0; i < VGA_HEIGHT * VGA_WIDTH; i++) {
+        vga_mem[i] = (u16)' ';
+    }
 }
 
