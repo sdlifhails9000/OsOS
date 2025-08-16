@@ -20,6 +20,12 @@
         .extern _bss
         .extern _ebss
 
+mb_info:
+        .quad 0
+
+mb_magic:
+        .quad 0
+
         .global gdt64
         .type gdt64, @object
 gdt64:
@@ -142,15 +148,15 @@ _start:
         /* As per the multiboot2 spec, eax and ebx will be loaded
          * with important stuff by the bootloader.
          */
-        pushl   %eax
-        pushl   %ebx
+        movl    %eax, REL_ADDR(mb_magic)(%ebp)
+        movl    %ebx, REL_ADDR(mb_info)(%ebp)
 
         leal    REL_ADDR(gdt32)(%ebp), %ebx
         movl    %ebx, REL_ADDR(gdt32_selector + 2)(%ebp)
         lgdt    REL_ADDR(gdt32_selector)(%ebp)
 
-        leal    REL_ADDR(1f)(%ebp), %ebx
         pushl   $__BOOT_CS
+        leal    REL_ADDR(1f)(%ebp), %ebx
         pushl   %ebx
         lretl
 1:
@@ -179,7 +185,7 @@ _start:
         /* Restore original eflags value. */
         popf
 
-        /* See if the ID bit is one. if not, panic. */
+        /* See if the ID bit is one. If not, panic. */
         testl   $(1 << 21), %eax
         jz      halt
 
@@ -230,13 +236,13 @@ _start:
         loop    1b
 
         /* Enable PAE */
-        movl    %cr4, %eax
-        orl     $(1 << 5), %eax
-        movl    %eax, %cr4
+        movl    %cr4, %edx
+        orl     $(1 << 5), %edx
+        movl    %edx, %cr4
 
         /* Load CR3 with the physical address of boot_pml4t. */
-        leal    REL_ADDR(boot_pml4t)(%ebp), %eax
-        movl    %eax, %cr3
+        leal    REL_ADDR(boot_pml4t)(%ebp), %edx
+        movl    %edx, %cr3
 
         /* Set the long mode bit in the IA32_EFER MSR. */
         movl    $0xC0000080, %ecx
@@ -245,18 +251,15 @@ _start:
         wrmsr
 
         /* Enable paging */
-        movl    %cr0, %eax
-        orl     $((1 << 31) | (1 << 0)), %eax
-        movl    %eax, %cr0
-
-        popl    %ebx
-        popl    %eax
+        movl    %cr0, %edx
+        orl     $((1 << 31) | (1 << 0)), %edx
+        movl    %edx, %cr0
 
         /* Load the 64 bit GDT and reload the CS register */
         leal    REL_ADDR(gdt64)(%ebp), %edx
         movl    %edx, REL_ADDR(gdt64_selector + 2)(%ebp)
         lgdt    REL_ADDR(gdt64_selector)(%ebp)
-        
+
         pushl   $__KERNEL_CS
         leal    REL_ADDR(1f)(%ebp), %edx
         pushl   %edx
@@ -264,11 +267,6 @@ _start:
 
         .code64
 1:
-        movl    %esp, %esp
-        movl    %ebp, %ebp /* This might look reduntant, but it zero extends the register. */
-        movl    %eax, %eax
-        movl    %ebx, %ebx
-
         movl    $__KERNEL_DS, %edx
         movl    %edx, %ds
         movl    %edx, %fs
@@ -276,9 +274,8 @@ _start:
         movl    %edx, %es
         movl    %edx, %ss
         
+        movl    %esp, %esp
         movq    %rsp, %rbp
-
-        movq    %rax, %rsi
 
         movq    $_ebss, %rcx
         subq    $_bss, %rcx
@@ -287,8 +284,8 @@ _start:
         xorq    %rax, %rax
         rep stosq
 
-        mov     %rsi, %rdi
-        movq    %rbx, %rsi
+        movq    mb_magic(%rip), %rdi
+        movq    mb_info(%rip), %rsi
         jmp    kmain
 
         /* Just in case kmain returns for whatever reason--It shouldn't btw.

@@ -7,7 +7,6 @@
 #define VGA_HEIGHT 25
 #define VGA_32K_MMAP ((u16*)0xB8000)
 
-
 void term_init(void);
 
 void term_set_cursor_offset(u16 offset);
