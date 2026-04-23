@@ -1,5 +1,5 @@
 #include "multiboot.h"
-#include "vga.h"
+#include "serial.h"
 #include "kprintf.h"
 #include "IDT.h"
 
@@ -39,7 +39,7 @@ static struct IDT64Entry IDT64[256];
 
 __attribute__((noreturn))
 void kmain(u32 mb_magic, u64 mb_info) {
-    term_init();
+    serial_init();
 
     if (mb_magic != MULTIBOOT2_BOOTLOADER_MAGIC) {
         stop();

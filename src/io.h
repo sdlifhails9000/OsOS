@@ -3,8 +3,10 @@
 
 #include "types.h"
 
+typedef u16 port_t;
+
 __attribute__((always_inline))
-inline void outb(u16 port, u8 data) {
+inline void outb(port_t port, u8 data) {
     asm volatile (
         "outb %b1, %w0;"
         :
@@ -13,7 +15,7 @@ inline void outb(u16 port, u8 data) {
 }
 
 __attribute__((always_inline))
-inline u8 inb(u16 port) {
+inline u8 inb(port_t port) {
     u8 retval = 0;
     asm volatile (
         "inb %w1, %b0;"
@@ -25,7 +27,7 @@ inline u8 inb(u16 port) {
 }
 
 __attribute__((always_inline))
-inline void outw(u16 port, u16 data) {
+inline void outw(port_t port, u16 data) {
     asm volatile (
         "outb %w1, %w0;"
         :
@@ -34,7 +36,7 @@ inline void outw(u16 port, u16 data) {
 }
 
 __attribute__((always_inline))
-inline u16 inw(u16 port) {
+inline u16 inw(port_t port) {
     u16 retval = 0;
     asm volatile (
         "inb %w1, %w0;"
@@ -46,7 +48,7 @@ inline u16 inw(u16 port) {
 }
 
 __attribute__((always_inline))
-inline void outl(u16 port, u32 data) {
+inline void outl(port_t port, u32 data) {
     asm volatile (
         "outb %l1, %w0;"
         :
@@ -55,7 +57,7 @@ inline void outl(u16 port, u32 data) {
 }
 
 __attribute__((always_inline))
-inline u32 inl(u16 port) {
+inline u32 inl(port_t port) {
     u32 retval = 0;
     asm volatile (
         "inb %w1, %l0;"

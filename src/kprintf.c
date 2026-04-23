@@ -1,12 +1,12 @@
 #include <stdarg.h>
 
-#include "vga.h"
+#include "serial.h"
 #include "kprintf.h"
 #include "types.h"
 
 static void put_u64(u64 n) {
     if (n % 10 == n) {
-        term_putch((char)n + '0');
+        serial_putch((char)n + '0');
         return;
     }
 
@@ -18,7 +18,7 @@ static void put_u64(u64 n) {
     }
 
     while (mask > 0) {
-        term_putch((char)(n / mask) + '0');
+        serial_putch((char)(n / mask) + '0');
         n %= mask;
         mask /= 10;
     }
@@ -26,7 +26,7 @@ static void put_u64(u64 n) {
 
 static void put_i64(i64 n) {
     if (n < 0) {
-        term_putch('-');
+        serial_putch('-');
         n = -n;
     }
 
@@ -37,7 +37,7 @@ static void put_hex(u64 n) {
     static const char *HEX_CHARS = "0123456789ABCDEF";
 
     for (i64 i = sizeof(u64) * 8 - 4; i >= 0; i -= 4) {
-        term_putch(HEX_CHARS[(n >> i) & 0xF]);
+        serial_putch(HEX_CHARS[(n >> i) & 0xF]);
     }
 }
 
@@ -48,7 +48,7 @@ void kprintf(const char *fmt, ...) {
 
     for (u64 i = 0; fmt[i] != '\0'; i++) {
         if (fmt[i] != '%') {
-            term_putch(fmt[i]);
+            serial_putch(fmt[i]);
             continue;
         }
 
@@ -59,11 +59,11 @@ void kprintf(const char *fmt, ...) {
 
         switch (fmt[i+1]) {
         case 's':
-            term_puts(va_arg(args, const char*));
+            serial_puts(va_arg(args, const char*));
             break;
 
         case 'c':
-            term_putch((char)va_arg(args, u32));
+            serial_putch((char)va_arg(args, u32));
             break;
 
         case 'd':
@@ -75,7 +75,7 @@ void kprintf(const char *fmt, ...) {
             break;
 
         case 'p':
-            term_puts("0x");
+            serial_puts("0x");
             put_hex((u64)va_arg(args, void*));
             break;
         
