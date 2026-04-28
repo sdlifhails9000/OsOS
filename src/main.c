@@ -1,6 +1,7 @@
 #include "multiboot.h"
 #include "serial.h"
 #include "kprintf.h"
+#include "types.h"
 #include "interrupts/IDT.h"
 
 #include "klib.h"
@@ -24,7 +25,7 @@ void kmain(u32 mb_magic, u64 mb_info) {
     serial_init();
     init_idt();
 
-    *((char*)0xFFFFFFFFFF) = 0xB;
+    *((char*)0xFFFFFFFFFF) = 'b'; 
 
     __attribute__((unused))
     u32 total_size = *(u32*)mb_info;
