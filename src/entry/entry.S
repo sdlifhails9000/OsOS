@@ -209,7 +209,7 @@ _start:
         /* Set up boot_pdpt[0] */
         leal    REL_ADDR(boot_pdt)(%ebp), %ebx
         orl     $0x3, %ebx
-        movl    %ebx, REL_ADDR(boot_pdpt)(%ebp)
+        movl    %ebx, REL_ADDR(boot_pdpt )(%ebp)
 
         /* Set up boot_pdt */
         movl    $512, %ecx
@@ -222,7 +222,7 @@ _start:
         addl    $4096, %ebx
         loop    1b
 
-        /* Identity map the first 1 GiB of memory */
+        /* Higher half map the first 1 GiB of memory */
         
         /* Calculate the number of pages to use */
         mov     $0x40000, %ecx

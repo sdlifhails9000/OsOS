@@ -1,0 +1,6 @@
+PLAN OF ACTION
+
+-> the memory manager should initialize in the following way
+  1) Retrieve the blocks that the memory memory will manage and hand out in chunks
+  2) Get the memory manager to generate a bitmap for the physical memory manager
+     using the

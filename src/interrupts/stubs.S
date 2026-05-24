@@ -78,8 +78,8 @@ isr_common:
         pushq   %r14
         pushq   %r15
 
-        movq    128(%rsp), %rdi
-        movq    136(%rsp), %rsi
+        movq    120(%rsp), %rdi
+        movq    128(%rsp), %rsi
         call    interrupt_dispatcher
 
         popq    %r15

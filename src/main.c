@@ -1,8 +1,7 @@
 #include "multiboot.h"
 #include "serial.h"
-#include "kprintf.h"
-#include "types.h"
 #include "interrupts/IDT.h"
+#include "mm/mm_stuff.h"
 
 #include "klib.h"
 
@@ -23,12 +22,10 @@ void kmain(u32 mb_magic, u64 mb_info) {
     }
 
     serial_init();
-    init_idt();
+    init_idt(); 
 
-    *((char*)0xFFFFFFFFFF) = 'b'; 
-
-    __attribute__((unused))
-    u32 total_size = *(u32*)mb_info;
+    uptr highmem_base = (uptr)NULL;
+    usize highmem_size = 0;
 
     for_each_tag(mb_info, iter) {
         switch (iter->type) {
@@ -45,7 +42,8 @@ void kmain(u32 mb_magic, u64 mb_info) {
                 (u32)tag->mem_lower,
                 (u32)tag->mem_upper
             );
-
+            highmem_base = tag->mem_lower*1024 + 1;
+            highmem_size = tag->mem_upper*1024;
             break;
         }
 
@@ -58,7 +56,7 @@ void kmain(u32 mb_magic, u64 mb_info) {
                 [MULTIBOOT_MEMORY_NVS]              = "NVS",
                 [MULTIBOOT_MEMORY_AVAILABLE]        = "Available",
             };
-
+            
             for (u64 i = 0; (u64)&tag->entries[i] - (u64)iter < tag->size; i++) {
                 kprintf("Region %d: Type: %s, Base: %p, Len: %d\n",
                     (u32)i,
@@ -66,6 +64,7 @@ void kmain(u32 mb_magic, u64 mb_info) {
                     (void*)tag->entries[i].addr,
                     (u32)tag->entries[i].len
                 );
+                pmm_add_region(tag->entries[i].addr, tag->entries[i].len, tag->entries[i].type);
             }
         }
 
@@ -75,6 +74,10 @@ void kmain(u32 mb_magic, u64 mb_info) {
 
         continue;
     }
+
+    pmm_init(highmem_base, highmem_size);
+    void *page = pmm_alloc_page();
+    pmm_dealloc_page(page);
 
     stop();
 }

@@ -5,10 +5,6 @@ PHDRS {
 }
 
 SECTIONS {
-    /DISCARD/ : {
-
-    }
-
     . = 2M;
 
     _kernel_start = .;
@@ -19,10 +15,12 @@ SECTIONS {
     }
 
     .rodata ALIGN(4K) : {
+        _rodata_start = .;
         *(.rodata)
     }
 
     .data ALIGN(4K) : {
+        _data_start = .;
         *(.data)
     }
 

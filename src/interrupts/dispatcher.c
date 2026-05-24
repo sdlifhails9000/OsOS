@@ -1,7 +1,5 @@
-#include "types.h"
 #include "klib.h"
 #include "interrupts/IDT.h"
-#include "kprintf.h"
 
 // BASIC HANDLERS
 
@@ -47,5 +45,7 @@ void interrupt_dispatcher(u64 interrupt_number, u64 exception_number) {
 
     if (handlers[interrupt_number] != NULL) {
         handlers[interrupt_number](interrupt_number, exception_number);
+    } else {
+        kprintf("Has no handler\n");
     }
 }

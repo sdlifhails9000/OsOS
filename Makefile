@@ -30,7 +30,7 @@ OUTPUT = $(PREFIX)/kernel_img.bin
 
 all: $(OUTPUT)
 
-$(OUTPUT): $(OBJS)
+$(OUTPUT): $(OBJS) | $(LINKER_SCRIPT)
 	$(CC) $(LDFLAGS) -o $@ $^ -lgcc
 
 -include $(DEPS)

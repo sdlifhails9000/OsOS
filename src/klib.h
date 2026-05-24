@@ -1,7 +1,8 @@
 #ifndef KLIB_H_
 #define KLIB_H_
 
-#define NULL ((void*)0x00)
+#include "kprintf.h"
+#include "types.h"
 
 #define stop() \
     do { \
