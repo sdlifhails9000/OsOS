@@ -280,7 +280,7 @@ _start:
         movq    $_ebss, %rcx
         subq    $_bss, %rcx
         shrq    $3, %rcx
-        movq    _bss(%rip), %rdi
+        leaq    _bss(%rip), %rdi
         xorq    %rax, %rax
         rep stosq
 

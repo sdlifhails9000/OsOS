@@ -11,7 +11,7 @@ static void put_u64(u64 n) {
     }
 
     u32 mask = 1;
-    u32 n_copy = n;
+    u64 n_copy = n;
     while (n_copy % 10 != n_copy) {
         mask *= 10;
         n_copy /= 10;
@@ -33,7 +33,7 @@ static void put_i64(i64 n) {
     put_u64((u64)n);
 }
 
-static void put_hex(u64 n) {
+static void put_hex(usize n) {
     static const char *HEX_CHARS = "0123456789ABCDEF";
 
     for (i64 i = sizeof(u64) * 8 - 4; i >= 0; i -= 4) {
@@ -53,8 +53,7 @@ void kprintf(const char *fmt, ...) {
         }
 
         if (fmt[i+1] == '\0') {
-            va_end(args);
-            return;
+            break;
         }
 
         switch (fmt[i+1]) {
@@ -71,12 +70,12 @@ void kprintf(const char *fmt, ...) {
             break;
 
         case 'x':
-            put_hex(va_arg(args, u32));
+            put_hex(va_arg(args, usize));
             break;
 
         case 'p':
             serial_puts("0x");
-            put_hex((u64)va_arg(args, void*));
+            put_hex((uptr)va_arg(args, void*));
             break;
         
         default:

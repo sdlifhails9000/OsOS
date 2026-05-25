@@ -29,7 +29,7 @@ inline u8 inb(port_t port) {
 __attribute__((always_inline))
 inline void outw(port_t port, u16 data) {
     asm volatile (
-        "outb %w1, %w0;"
+        "outw %w1, %w0;"
         :
         : "d" (port), "a" (data)
     );
@@ -39,7 +39,7 @@ __attribute__((always_inline))
 inline u16 inw(port_t port) {
     u16 retval = 0;
     asm volatile (
-        "inb %w1, %w0;"
+        "inw %w1, %w0;"
         : "=a" (retval)
         : "d" (port)
     );
@@ -50,7 +50,7 @@ inline u16 inw(port_t port) {
 __attribute__((always_inline))
 inline void outl(port_t port, u32 data) {
     asm volatile (
-        "outb %l1, %w0;"
+        "outl %l1, %w0;"
         :
         : "d" (port), "a" (data)
     );
@@ -60,7 +60,7 @@ __attribute__((always_inline))
 inline u32 inl(port_t port) {
     u32 retval = 0;
     asm volatile (
-        "inb %w1, %l0;"
+        "inl %w1, %l0;"
         : "=a" (retval)
         : "d" (port)
     );
